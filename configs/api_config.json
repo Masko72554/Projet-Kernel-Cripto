@@ -1,0 +1,13 @@
+{
+    "server": {
+        "port": 8080,
+        "adresse": "10.0.0.1",
+        "max_connexions": 2,
+        "interface_wg": "wg0"
+    },
+    "securite": {
+        "duree_token_sec": 180,
+        "vpn_requis": true,
+        "max_fichier_mo": 50
+    }
+}

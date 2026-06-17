@@ -1,0 +1,2 @@
+Fichier de configuration du logiciel de cryptage
+KEY=0031d8a1b93ff0ccd768305c8ee0270c

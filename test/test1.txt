@@ -1,0 +1,1 @@
+Voici un fichier de test pour vérifier le bon fonctionnement du drive sécurisé chiffré sur Raspberry Pi.

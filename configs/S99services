@@ -1,0 +1,55 @@
+#!/bin/sh
+case "$1" in
+    start)
+        exec > /var/log/services_boot.log 2>&1
+        echo "=== Démarrage $(date) ==="
+        sleep 5
+
+        echo "Chargement module WiFi..."
+        modprobe brcmfmac
+        sleep 2
+
+        echo "Lancement wpa_supplicant..."
+        wpa_supplicant -B -i wlan0 -c /etc/wpa_supplicant.conf
+        sleep 4
+
+        echo "Demande IP..."
+        udhcpc -i wlan0 -q
+
+        if [ -f /etc/wireguard/wg0.conf ]; then
+            echo "Lancement WireGuard..."
+            ip link add dev wg0 type wireguard
+            ip addr add 10.0.0.1/24 dev wg0
+            # wg setconf ne supporte pas Address= donc on le filtre
+            grep -v "^Address" /etc/wireguard/wg0.conf > /tmp/wg0_setconf.conf
+            wg setconf wg0 /tmp/wg0_setconf.conf
+            ip link set wg0 up
+
+            echo "Restriction firewall sur wg0 (API port 8080 uniquement)..."
+            iptables -A INPUT -i wg0 -p tcp --dport 8080 -j ACCEPT
+            iptables -A INPUT -i wg0 -j DROP
+        fi
+
+        echo "Chargement modules dm-crypt et dm-integrity..."
+        modprobe dm-crypt
+        modprobe dm-integrity
+
+        sleep 1
+        mkdir -p /var/containers /mnt/containers
+        if [ -b /dev/mmcblk0p3 ]; then
+            mount /dev/mmcblk0p3 /var/containers
+        fi
+        echo "Lancement StockageCrypto..."
+        /usr/local/bin/StockageCrypto &
+        sleep 1
+        echo "Lancement API..."
+        /usr/local/bin/api_server /etc/api_config/config.json &
+        echo "=== Fin démarrage ==="
+        ;;
+    stop)
+        killall StockageCrypto api_server 2>/dev/null
+        ip link set wg0 down 2>/dev/null
+        ip link del wg0 2>/dev/null
+        killall wpa_supplicant 2>/dev/null
+        ;;
+esac
